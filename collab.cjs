@@ -174,7 +174,7 @@ async function main([op,a,b,...rest]){
     const config=admin()
     if(Object.hasOwn(config.projects,a)) throw Error('Project already exists')
     const keys=Object.fromEntries([b,...rest].map(name=>[check(name),randomBytes(32).toString('hex')]))
-    Object.defineProperty(config.projects,a,{value:keys,enumerable:true,writable:true,configurable:true})
+    config.projects={...config.projects,[a]:keys}
     credentials(config.projects)
     save('admin.json',config)
   } else if(op==='install'||op==='hub'){
