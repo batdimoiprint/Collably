@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const VERSION = '0.1.0'
+const VERSION = '0.2.0'
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os')
 const {spawnSync} = require('node:child_process')
 const {randomUUID,randomBytes} = require('node:crypto')
@@ -14,12 +14,45 @@ const check = value => {
   if(typeof value !== 'string' || !/^[a-zA-Z0-9][\w.-]{0,63}$/.test(value)) throw Error('Invalid name')
   return value
 }
+function credentials(projects) {
+  const object = value=>value && typeof value==='object' && !Array.isArray(value)
+  if(!object(projects)||!Object.keys(projects).length) throw Error('Project-bound keys required; redeploy from admin.json')
+  const tokens=new Set(), entries=[]
+  for(const [project,keys] of Object.entries(projects)){
+    check(project)
+    if(!object(keys)||!Object.keys(keys).length) throw Error('Invalid project keys')
+    for(const [from,key] of Object.entries(keys)){
+      check(from)
+      if(typeof key!=='string'||!key||/\s/.test(key)||tokens.has(key)) throw Error('Invalid or duplicate device token')
+      tokens.add(key)
+      entries.push({project,from,key})
+    }
+  }
+  return entries
+}
+function admin() {
+  const config=read('admin.json')
+  check(config.project)
+  if(!require('node:net').isIPv4(config.ip)) throw Error('Invalid hub IP')
+  const legacy=!Object.hasOwn(config,'projects')
+  if(legacy) config.projects=Object.fromEntries([[config.project,config.keys]])
+  credentials(config.projects)
+  if(!Object.hasOwn(config.projects,config.project)) throw Error('Unknown default project')
+  if(legacy){
+    delete config.keys
+    save('admin.json',config)
+  }
+  return config
+}
 function serve(ip) {
-  const keys = read('keys.json')
+  const config = read('keys.json')
+  const keys = Object.hasOwn(config,'projects') ? config.projects : null
+  const identities = credentials(keys)
   const db = fs.existsSync(file('store.json')) ? read('store.json') : []
   require('node:http').createServer(async (req,res)=>{
-    const from = Object.keys(keys).find(k=>req.headers.authorization==='Bearer '+keys[k])
-    if(!from) return res.writeHead(401).end()
+    const identity = identities.find(item=>req.headers.authorization==='Bearer '+item.key)
+    if(!identity) return res.writeHead(401).end()
+    const {from}=identity
     try {
       let body=''
       req.setEncoding('utf8')
@@ -29,13 +62,14 @@ function serve(ip) {
       }
       const {op,project,to,text,agent,replyTo,status} = JSON.parse(body)
       check(project)
+      if(project!==identity.project) return res.writeHead(403).end()
       const mine = row => row.project===project && row.to===from
       let result
       if(op==='receive') result=db.filter(mine)
       else if(op==='context') result=db.filter(row=>row.project===project && !row.to)
       else if(op==='send'||op==='append'){
         if(typeof text!=='string'||!text.trim()||text.length>16000) throw Error()
-        if(op==='send'&&!Object.hasOwn(keys,check(to))) throw Error()
+        if(op==='send'&&!Object.hasOwn(keys[project],check(to))) throw Error()
         const row={id:randomUUID(),project,from,to:op==='send'?to:null,text,time:new Date().toISOString()}
         if(agent!==undefined){
           if(op!=='send'||replyTo!==undefined) throw Error()
@@ -44,7 +78,7 @@ function serve(ip) {
         if(replyTo!==undefined){
           const task=db.find(item=>mine(item)&&item.id===replyTo&&item.agent&&item.from===to)
           if(!task||op!=='send'||!['running','completed','failed'].includes(status)) throw Error()
-          const prior=db.find(item=>item.replyTo===replyTo&&item.status===status)
+          const prior=db.find(item=>item.project===project&&item.replyTo===replyTo&&item.status===status)
           if(prior) return res.end(JSON.stringify({id:prior.id}))
           Object.assign(row,{replyTo,status})
         }
@@ -98,6 +132,12 @@ function install({source,config,hub,modules}){
   const fs=require('node:fs'),path=require('node:path')
   const dir=process.env.COLLAB_HOME||path.join(require('node:os').homedir(),'.collably')
   fs.mkdirSync(dir,{recursive:true,mode:0o700})
+  if(!hub&&fs.existsSync(path.join(dir,'worker.json'))){
+    const client=path.join(dir,'client.json')
+    const prior=fs.existsSync(client)?JSON.parse(fs.readFileSync(client,'utf8')):{}
+    if(['url','project','key'].some(name=>prior[name]!==config[name]))
+      throw Error('Client configuration changed; disable worker and remove worker.json before reinstall')
+  }
   const script=path.join(dir,'collab.cjs')
   for(const [name,content] of Object.entries(modules))
     fs.writeFileSync(path.join(dir,name),content,{mode:0o600})
@@ -125,15 +165,30 @@ async function main([op,a,b,...rest]){
   if(op==='init'){
     if(!require('node:net').isIPv4(a)||!rest.length) throw Error('init IP PROJECT DEVICE ...')
     const keys=Object.fromEntries(rest.map(k=>[check(k),randomBytes(32).toString('hex')]))
-    fs.writeFileSync(file('admin.json'),JSON.stringify({ip:a,project:check(b),keys}),{flag:'wx',mode:0o600})
+    const config={ip:a,project:check(b),projects:Object.fromEntries([[b,keys]])}
+    credentials(config.projects)
+    fs.writeFileSync(file('admin.json'),JSON.stringify(config),{flag:'wx',mode:0o600})
+  } else if(op==='project-add'){
+    if(!b) throw Error('project-add PROJECT DEVICE ...')
+    check(a)
+    const config=admin()
+    if(Object.hasOwn(config.projects,a)) throw Error('Project already exists')
+    const keys=Object.fromEntries([b,...rest].map(name=>[check(name),randomBytes(32).toString('hex')]))
+    Object.defineProperty(config.projects,a,{value:keys,enumerable:true,writable:true,configurable:true})
+    credentials(config.projects)
+    save('admin.json',config)
   } else if(op==='install'||op==='hub'){
-    const {ip,project,keys}=read('admin.json')
+    const {ip,project:defaultProject,projects}=admin()
     if(op==='hub') {
-      deploy(a,keys,true)
+      deploy(a,{projects},true)
       if(a==='local') return serve(ip)
       const r=spawnSync('ssh',['-t',a,'node ~/.collably/collab.cjs serve '+ip],{stdio:'inherit'})
       process.exitCode=r.status??1
     } else {
+      if(rest.length>1) throw Error('install HOST DEVICE [PROJECT]')
+      const project=check(rest[0]||defaultProject)
+      if(!Object.hasOwn(projects,project)) throw Error('Unknown project')
+      const keys=projects[project]
       const name=b||a
       if(!Object.hasOwn(keys,name)) throw Error('Unknown device')
       deploy(a,{url:'http://'+ip+':4788',project,key:keys[name]})
@@ -157,6 +212,6 @@ async function main([op,a,b,...rest]){
   } else if(Object.hasOwn(definitions,op)){
     const args=[a,b,...rest].filter(x=>x!==undefined)
     console.log(JSON.stringify(await call(op,{to:op==='send'?args.shift():undefined,text:args.join(' ')}),null,2))
-  } else throw Error('Expected discover, enable, disable, worker, init, hub, install, send, receive, append, context, watch or mcp')
+  } else throw Error('Expected discover, enable, disable, worker, init, project-add, hub, install, send, receive, append, context, watch or mcp')
 }
 main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1})

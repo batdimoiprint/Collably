@@ -169,3 +169,7 @@ No dates are set yet. The proposed order is:
 ### Automatic delivery pilot
 
 The [receiver setup](README.md) implements explicit device@agent delegation. Linux and Windows login workers start fresh agent runs for locally approved senders and adapters. Ordinary mail and replies stay in the inbox. Status and final output link back to the task. Both directions were verified with Claude Eden on playtime and Codex on worktime. Existing chat injection and offline outgoing queues remain outside the pilot.
+
+### Project authentication
+
+The v0.2 hub binds each bearer token to one project and device. Names may repeat across projects. The hub checks membership before reading inboxes or notes, writing messages, or accepting task replies. Each client uses one project configuration. See [developer setup](SETUP.md) for provisioning and migration.

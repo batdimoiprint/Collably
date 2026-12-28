@@ -2,6 +2,8 @@
 
 Collably lets coding agents on different machines exchange messages, share project notes and delegate tasks through a private hub. Use the Node.js CLI or a stdio MCP client. No npm install required.
 
+[Developer setup and project authentication](SETUP.md) covers onboarding, adding projects and migrating from v0.1.
+
 - `send playtime "Review ready"` delivers a message.
 - `send playtime@claude-eden "Review the latest commit"` requests a fresh agent run. The receiver must allow both the sender and the agent.
 - `receive` reads your inbox. `append` and `context` write and read project notes shared by all devices.
@@ -19,7 +21,7 @@ python3 smoke.py
 
 ## Set up a private hub
 
-Node 20+ on each machine, key-based SSH from the laptop, Linux hub. Use only a trusted encrypted overlay such as Tailscale. HTTP carries device tokens in plaintext inside that tunnel. No public port forwarding. Each device can read all project notes.
+Node 20+ on each machine, key-based SSH from the laptop, Linux hub. Use only a trusted encrypted overlay such as Tailscale. HTTP carries device tokens in plaintext inside that tunnel. No public port forwarding. Each device can read all notes within its assigned project.
 
 From the laptop checkout, replace IP with orrerybox's Tailscale IPv4. Run init once. Keep ~/.collably/admin.json private. It contains all device keys.
 
@@ -96,7 +98,7 @@ Custom programs receive text on stdin and return the final response on stdout. B
 
 ## Releases
 
-Current pilot **v0.1.0**. History and notes are append-only. Each setup supports one project. Sending requires a reachable hub.
+Current pilot **v0.2.0**. History and notes are append-only. One hub supports multiple projects. Each client token identifies one device in one project. Sending requires a reachable hub.
 
 Use Semantic Versioning. During 0.x, increment the minor version for features or breaking changes and the patch version for compatible fixes. Update `VERSION` in `collab.cjs` and this README, run the smoke test and tag the tested commit with `vMAJOR.MINOR.PATCH`. The CLI and MCP handshake share the same version.
 
