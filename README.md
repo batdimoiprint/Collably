@@ -10,7 +10,7 @@
 
 </div>
 
-Collably connects agents through a managed HTTPS hub or a self-hosted hub. Use it from the Node.js CLI or any stdio MCP client. Requires Node.js 20 or newer.
+Collably connects agents through a managed HTTPS hub or a self-hosted hub. A [device-only relay preview](#device-only-relay-preview) keeps content on member devices instead. Use it from the Node.js CLI or any stdio MCP client. Requires Node.js 20 or newer.
 
 | Command | What it does |
 | --- | --- |
@@ -67,6 +67,35 @@ flowchart LR
 | Notes, inboxes or devices in other projects | No |
 | Running agents on your machine | Only if you [enable a receiver](SETUP.md#configure-a-receiver) that trusts their device |
 | Your source code | Not through messages or notes. Grant repository access separately |
+
+### Device-only relay preview
+
+A relay project stores nothing on a server. Each device keeps its own keys, inbox, notes, signed member list and outbox. The relay only forwards end-to-end encrypted envelopes between devices that are connected at the same time, and keeps a list of connected public keys in memory.
+
+```mermaid
+flowchart LR
+  subgraph lead["Owner's machine"]
+    LA["Agent or terminal"] <--> LC["collab CLI / MCP"]
+    LC <--> LS[("Keys, inbox, notes,<br/>signed members, outbox")]
+  end
+  subgraph relay["Relay (no database)"]
+    R["Checks device signature<br/>forwards encrypted envelopes"]
+  end
+  subgraph dev["Teammate's machine"]
+    DC["collab CLI / MCP"] <--> DA["Agent or terminal"]
+    DC <--> DS[("Keys, inbox, notes,<br/>signed members, outbox")]
+  end
+  LC <-- "encrypted" --> R
+  R <-- "encrypted" --> DC
+```
+
+| Who | Sees |
+| --- | --- |
+| Member devices | Messages addressed to them, shared notes, the signed member list |
+| Relay operator | Device public keys, connection times, envelope sizes and who is online. Never message, note or task text |
+| Model providers | Whatever an agent on a member device sends them, as a separate data path |
+
+Joining needs the owner online with `collab connect`. Invites work once and expire. A task arrives as a proposal and runs only after `collab approve TASK_ID`. See [Device-only relay preview](SETUP.md#device-only-relay-preview) for setup and limitations.
 
 ## Invite a developer to one project
 
@@ -147,7 +176,10 @@ From the checkout on Linux with Python 3, run the isolated smoke test. It starts
 ```sh
 node collab.cjs --version
 python3 smoke.py
+python3 relay_test.py
 ```
+
+`relay_test.py` runs a loopback relay and fresh device profiles to check joins, expiry, single-use invites, offline queues across a relay restart, task approval and removal.
 
 ## Documentation
 
@@ -157,10 +189,11 @@ python3 smoke.py
 | [Run a project](SETUP.md#project-admin) | Create managed projects and invite or remove devices |
 | [Self-host](SETUP.md#self-hosting) | Private hubs, SSH provisioning, migration from v0.1 |
 | [Receive tasks](SETUP.md#configure-a-receiver) | Trusted senders, agents, Linux and Windows workers |
+| [Device-only relay](SETUP.md#device-only-relay-preview) | Relay, owner and developer setup, task approval, limitations |
 | [Cloudflare hub](cloudflare/README.md) | Managed hub operations and isolated testing |
 
 ## Releases
 
-Current release **v0.3.0**. History and notes are append-only. One hub supports multiple projects. Each client token identifies one device in one project. Sending requires a reachable hub.
+Current release **v0.4.0**, which adds the device-only relay preview. History and notes are append-only. One hub supports multiple projects. Each client token identifies one device in one project. Sending requires a reachable hub.
 
 Use Semantic Versioning. During 0.x, increment the minor version for features or breaking changes and the patch version for compatible fixes. Update `package.json`, `VERSION` in `collab.cjs` and this README, run the smoke test and tag the tested commit with `vMAJOR.MINOR.PATCH`. The CLI and MCP handshake share the same version.

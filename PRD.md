@@ -43,32 +43,35 @@ The users are internal developers who each run AI coding agents on their own lap
 
 ## Architecture
 
+Collably has two transports. Each project profile uses one of them.
+
 ```mermaid
 flowchart LR
   subgraph A["Device A"]
-    A1["Agent 1 session<br/>runs /collab commands"]
-    A2["collab-cli daemon<br/>Rust, via npm"]
-    A3["Personal directory<br/>local only, not synced"]
-    A1 -- "/collab send" --> A2
+    A1["Agent or terminal"] <--> A2["collab CLI / stdio MCP<br/>Node.js, via npm"]
   end
-  subgraph V["Shared VPS"]
-    V1["collab.md<br/>shared per project"]
-    V2["Store<br/>messages and collab.md"]
-    V3["Invoke Hook<br/>delivers to receiver"]
-    V1 --- V2
-    V2 -- trigger --> V3
+  subgraph H["Hub transport (current)"]
+    H1["HTTPS hub<br/>Cloudflare Worker or self-hosted"] <--> H2[("Messages and notes")]
+  end
+  subgraph R["Relay transport (preview)"]
+    R1["WebSocket relay<br/>in-memory routing only"]
   end
   subgraph B["Device B"]
-    B2["collab-cli daemon<br/>Rust, via npm"]
-    B1["Agent 2 session<br/>reads the message"]
-    B3["Personal directory<br/>local only, not synced"]
-    B2 -- receive --> B1
+    B2["collab CLI / stdio MCP"] <--> B1["Agent or terminal"]
+    B3[("Local keys, inbox, notes,<br/>signed roster, outbox")]
   end
-  A2 -- post --> V2
-  V3 -- deliver --> B2
+  A2 -- "bearer token" --> H1
+  H1 -- "poll" --> B2
+  A2 <-. "encrypted envelopes" .-> R1
+  R1 <-. "encrypted envelopes" .-> B2
+  B2 --- B3
 ```
 
-Agent 1 sends through its local daemon to the VPS store, and a hook then delivers the message to Device B's daemon, which passes it to Agent 2. Replies take the same path in reverse. Each device keeps its own personal directory, which is never synced.
+**Hub.** Each device holds a token bound to one project. The hub checks it on every request and stores the message history and shared notes. Receivers poll their inbox, and opt-in workers start fresh agent runs for trusted senders. The hub operator can read hosted content.
+
+**Relay (preview).** Each device holds Ed25519 signing and X25519 encryption keys in its local profile. The relay authenticates a connection by a signed challenge and forwards bounded envelopes to the recipient's socket if it is connected. It has no database and writes nothing to disk. Content is encrypted per recipient device with libsodium `crypto_box`. The owner signs the membership roster, and members accept only rosters signed by the owner key pinned in their invite. Undelivered envelopes stay in the sender's local outbox until the recipient acknowledges them. The relay can observe device keys, connection times, envelope sizes and availability. Model providers used by an agent are a separate data path.
+
+Personal directories, source files and chat histories never leave a device unless a user sends them.
 
 ## Functional requirements
 
@@ -179,3 +182,9 @@ The v0.2 hub binds each bearer token to one project and device. Names may repeat
 The isolated Worker uses D1 for token digests and project messages. Two local profiles verified HTTPS messaging, MCP notes, task replies and rejected access. See [Cloudflare hub operations](cloudflare/README.md). The managed hub lets the operator create projects and lets project owners issue single-use, 24-hour device invites. The CLI creates the device token locally during join. The operator can read hosted messages and notes.
 
 The [public landing page](https://collably.kennyreyes.dev/) uses the terminal portfolio's typography and palettes. It shows live hub health and pilot setup. A replayable demo connects the worktime laptop and playtime desktop through the private hub for messages, delegated task replies and shared notes. The examples run locally. Only the health check reads from the hub.
+
+### Device-only relay preview
+
+`collab relay` runs the relay. `collab create` makes a relay project whose owner issues single-use `collab1r.` invites that pin the owner keys and relay URL. The owner must be connected with `collab connect` to approve a join, since only the owner holds the invite records and signs the roster. Messages and notes are queued in the sender's outbox and retried while a session runs. Delegated tasks arrive as proposals and run only after `collab approve`; `collab reject` declines them. Removing a device re-signs the roster without it, so no new content is encrypted for it.
+
+`relay_test.py` verified on loopback: join through a live relay, message and note exchange, owner-enforced expiry, single use, private profile permissions, an offline message delivered after a relay restart, no files written by the relay, task approval and rejection, and removal. A public rollout host is not chosen yet. Known limits: both devices must be online together, the owner must be online for joins, and lost device keys cannot be recovered.

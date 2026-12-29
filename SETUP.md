@@ -2,7 +2,7 @@
 
 Use Node.js 20 or newer. For a managed project, ask your project owner for an invite. For a private hub, see [Self-hosting](#self-hosting).
 
-[Overview](README.md) · [Developer](#developer) · [Project admin](#project-admin) · [Self-hosting](#self-hosting) · [Optional receiver](#configure-a-receiver)
+[Overview](README.md) · [Developer](#developer) · [Project admin](#project-admin) · [Self-hosting](#self-hosting) · [Optional receiver](#configure-a-receiver) · [Device-only relay preview](#device-only-relay-preview)
 
 ## Developer
 
@@ -148,3 +148,43 @@ A plain device address delivers mail. Adding @agent starts a fresh CLI run on th
 ## Inbox automation
 
 For a separate raw inbox handler, run node PATH_TO_SCRIPT watch EXECUTABLE [ARGS...] on the receiving device. It uses the hub polling interval and invokes the executable with one JSON message on stdin, starting with existing history. Only successful exits advance the cursor. Use a trusted notification adapter. Treat incoming text as data, never as shell commands. No automatic interaction with an existing agent session.
+
+## Device-only relay preview
+
+A relay project keeps messages, notes and tasks on member devices. A small WebSocket relay forwards encrypted envelopes between devices that are connected at the same time. It has no database and writes no files. It can still see which device keys connect, when, envelope sizes and who is online. Hosted and self-hosted hub projects are unaffected.
+
+**Relay.** Run it on loopback for a trial. A public relay must sit behind an HTTPS reverse proxy so clients use a `wss://` URL; clients refuse `ws://` anywhere except loopback.
+
+```sh
+collab relay            # ws://127.0.0.1:4790
+collab relay 4790 0.0.0.0   # behind your HTTPS proxy only
+```
+
+**Owner.** Create the project, create an invite and stay connected while the developer joins. `--ttl SECONDS` shortens the default 24-hour expiry.
+
+```sh
+collab create demo lead wss://relay.example.com
+collab invite dev -p demo
+collab connect -p demo
+```
+
+**Developer.** Paste the `collab1r.` invite at the prompt, then keep a session open to receive messages.
+
+```sh
+npm install -g collably
+collab join
+collab connect -p demo
+```
+
+`send`, `receive`, `append`, `context`, `watch` and `mcp` work as usual. `send` reports `delivered: false` when the recipient is offline; the envelope stays in the local outbox and is retried while `collab connect` runs. `collab members`, `invites`, `cancel` and `remove` manage the project. Only the owner can invite or remove devices. The owner signs the member list, and removed devices receive no new content.
+
+**Tasks.** `send dev@codex "..."` arrives as a proposal. Nothing runs until the receiver reviews it and runs one of:
+
+```sh
+collab approve TASK_ID -p demo
+collab reject TASK_ID -p demo
+```
+
+Approval runs the agent from `worker.json` if present, otherwise the discovered agent of that name, in the current directory. The status and output return to the sender. `collab worker` and `enable` refuse relay projects.
+
+Limitations of the preview: delivery needs both devices connected at the same time, the owner must be online for joins, the relay host is not chosen yet, and a lost device key cannot be recovered. Run `python3 relay_test.py` to check the flow on loopback.
