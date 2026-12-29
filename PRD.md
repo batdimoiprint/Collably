@@ -173,3 +173,9 @@ The [receiver setup](SETUP.md#configure-a-receiver) implements explicit device@a
 ### Project authentication
 
 The v0.2 hub binds each bearer token to one project and device. Names may repeat across projects. The hub checks membership before reading inboxes or notes, writing messages, or accepting task replies. Each client uses one project configuration. See [developer setup](SETUP.md) for provisioning and migration.
+
+### Cloudflare pilot
+
+The isolated Worker uses D1 for token digests and project messages. Two local profiles verified HTTPS messaging, MCP notes, task replies and rejected access. See [sample instructions](cloudflare/README.md).
+
+The [public landing page](https://collably.kennyreyes.dev/) uses the terminal portfolio's typography and palettes. It shows live hub health and pilot setup. A replayable demo connects the worktime laptop and playtime desktop through the private hub for messages, delegated task replies and shared notes. The examples run locally. Only the health check reads from the hub.
