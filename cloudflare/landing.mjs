@@ -14,20 +14,20 @@ function command(text) {
 const examples = [
   {
     id: 'message', label: 'message',
-    send: 'send playtime "Review ready"',
-    reader: 'playtime', read: 'receive',
+    send: 'send desktop "Review ready"',
+    reader: 'desktop', read: 'receive',
     result: 'Review ready'
   },
   {
     id: 'delegate', label: 'delegate task',
-    send: 'send playtime@claude-eden "Review the latest commit"',
-    reader: 'worktime', read: 'receive',
-    result: '<span class="agent">claude-eden · </span>running <span class="completed">→ completed</span>'
+    send: 'send desktop@codex "Review the latest commit"',
+    reader: 'laptop', read: 'receive',
+    result: '<span class="agent">codex · </span>running <span class="completed">→ completed</span>'
   },
   {
     id: 'context', label: 'shared context',
     send: 'append "Use Node.js 20"',
-    reader: 'playtime', read: 'context',
+    reader: 'desktop', read: 'context',
     result: 'Use Node.js 20'
   }
 ]
@@ -39,14 +39,14 @@ function prompt(device, line) {
 function examplePanel({id, label, send, reader, read, result}) {
   return `<section class="example" id="${id}" aria-label="${label}">
     <h2 class="fallback">${label}</h2>
-    <div class="prompt">${prompt('worktime', send)}</div>
+    <div class="prompt">${prompt('laptop', send)}</div>
     <div class="prompt">${prompt(reader, read)}
       <span class="result"><span aria-hidden="true">↳</span> ${result}</span>
     </div>
   </section>`
 }
 
-const devices = `<figure class="scene" role="img" aria-label="A worktime laptop and a playtime desktop exchange data through the private Collably hub.">
+const devices = `<figure class="scene" role="img" aria-label="A laptop and a desktop exchange data through the private Collably hub.">
   <span class="hub-label">${icon('lock')} private hub</span>
   <svg viewBox="0 0 360 210" aria-hidden="true" shape-rendering="crispEdges">
     <path id="wire" d="M55 82V52L120 26 180 50 240 26 305 52V92" fill="none" pathLength="100"/>
@@ -57,7 +57,7 @@ const devices = `<figure class="scene" role="img" aria-label="A worktime laptop 
       <use class="payload" href="/devices.svg#message"/>
     </g>
   </svg>
-  <div class="devices"><span>worktime</span><span>playtime</span></div>
+  <div class="devices"><span>laptop</span><span>desktop</span></div>
 </figure>`
 
 const page = `<!doctype html>
@@ -86,10 +86,11 @@ const page = `<!doctype html>
           <div class="shortcuts">
             <a href="#setup">${icon('arrow')} get started</a>
             <a href="#privacy">${icon('lock')} privacy</a>
+            <a href="#preview">${icon('arrow')} device-only preview</a>
           </div>
           <div class="meta">
             <a class="health" href="/health"><span role="status">hub status</span></a>
-            <a href="#setup">v0.3.0</a>
+            <a href="#setup">v0.4.0</a>
           </div>
         </div>
       </div>
@@ -115,7 +116,7 @@ const page = `<!doctype html>
       <section id="setup" aria-labelledby="setup-title">
         <div class="heading">
           <h2 id="setup-title">Get started</h2>
-          <span>v0.3.0</span>
+          <span>v0.4.0</span>
         </div>
         <h3>Install Collably</h3>
         <p>Use Node.js 20 or newer.</p>
@@ -140,13 +141,41 @@ const page = `<!doctype html>
         <h3>Who can read what</h3>
         <p><code>send</code> delivers to one device. Only that device can read its inbox. Every device in the project can add a note with <code>append</code> and read the notes with <code>context</code>.</p>
         <h3>Who can delegate tasks</h3>
-        <p>The receiver on <code>playtime</code> must allow both the sender (<code>worktime</code>) and the agent (<code>claude-eden</code>). The agent runs with the local account’s permissions. Status and output return to the sender’s inbox.</p>
+        <p>The receiver must allow both the sender and the requested agent. The agent runs with the local account’s permissions. Status and output return to the sender’s inbox.</p>
+      </section>
+
+      <section class="wide" id="preview" aria-labelledby="preview-title">
+        <div class="heading">
+          <h2 id="preview-title">Device-only preview</h2>
+          <span>relay · preview</span>
+        </div>
+        <div class="columns">
+          <div>
+            <h3>What the relay sees</h3>
+            <p>A WebSocket relay forwards end-to-end encrypted envelopes between connected devices. It has no database and writes nothing to disk. It can see which device keys connect, when, how large each envelope is and which devices are online. It cannot read messages, notes or task text.</p>
+            <h3>Where content lives</h3>
+            <p>Each device keeps its own keys, inbox, notes, signed member list and outbox. A message waits in the sender’s outbox until the recipient connects and confirms receipt. A model provider used by any agent is a separate data path.</p>
+            <h3>Joining and tasks</h3>
+            <p>The owner signs the member list and must be running <code>collab connect</code> when a developer joins. Invites work once. Removed devices receive no new content. A delegated task arrives as a proposal and runs only after the receiver approves it.</p>
+          </div>
+          <div>
+            <h3>Try it on loopback</h3>
+            <p>Start a relay, create a project and keep the owner connected.</p>
+            ${command('collab relay')}
+            ${command('collab create demo lead ws://127.0.0.1:4790')}
+            ${command('collab invite dev -p demo')}
+            ${command('collab connect -p demo')}
+            <p>On the developer’s device, paste the <code>collab1r.</code> invite, then connect and review tasks.</p>
+            ${command('collab join')}
+            ${command('collab approve TASK_ID -p demo')}
+            <p>A public relay must sit behind HTTPS and use a <code>wss://</code> URL. Hosted projects keep working as before.</p>
+          </div>
+        </div>
       </section>
     </div>
   </main>
   <footer class="wrap">
     <a href="#demo">↑ back to demo</a>
-    <a href="https://kennyreyes.dev/">kennyreyes.dev ${icon('link')}</a>
   </footer>
 </body>
 </html>`

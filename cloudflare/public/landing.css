@@ -1,4 +1,4 @@
-/* Palette, type and terminal metrics from kenny-terminal/app/globals.css. */
+/* Palette, type and terminal metrics for the landing page. */
 @font-face {
   font-family: Neon;
   src: url("/neon.woff2") format("woff2");
@@ -233,6 +233,8 @@ h1 { font-size: 5rem; line-height: 1; font-weight: 800; letter-spacing: -.06em; 
 /* Setup and privacy */
 .guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6ch }
 .guide section { padding-top: calc(2 * var(--row)) }
+.guide .wide { grid-column: 1 / -1 }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6ch }
 .heading, footer { display: flex; justify-content: space-between; color: var(--soft) }
 .heading { align-items: baseline; gap: 1ch; flex-wrap: wrap; padding-bottom: var(--row); border-bottom: 1px dashed var(--rule) }
 .guide :target .heading { border-color: var(--orange) }
@@ -303,6 +305,7 @@ footer .pixel { width: .8em; height: .8em }
   .strip { padding-inline: 0 }
   .strip button { min-height: 52px }
   .guide { display: block }
+  .columns { display: block }
   h2 { font-size: 2.25rem }
   .heading { padding-bottom: 1rem }
   .guide .command, footer { font-size: .9rem }

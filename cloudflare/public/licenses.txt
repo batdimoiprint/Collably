@@ -1,3 +1,2 @@
 Monaspace Neon, Monaspace Krypton and Symbols are served with the font
-license in /OFL.txt. The pixel controls and theme tokens come from
-Kenny Reyes' terminal portfolio at https://kennyreyes.dev/.
+license in /OFL.txt.

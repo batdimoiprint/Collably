@@ -1,7 +1,7 @@
-// Apply the portfolio palette before the first paint, even on a slow connection.
+// Apply the saved palette before the first paint, even on a slow connection.
 const root = document.documentElement
 try {
-  const saved = localStorage.getItem('kr-palette')
+  const saved = localStorage.getItem('collably-palette')
   if (['cobalt', 'paper', 'night'].includes(saved)) root.dataset.theme = saved
 } catch { /* Storage is optional. */ }
 
@@ -27,7 +27,7 @@ function setupThemes() {
   for (const item of palettes) {
     item.addEventListener('click', () => {
       root.dataset.theme = item.dataset.palette
-      try { localStorage.setItem('kr-palette', item.dataset.palette) } catch { /* Session only. */ }
+      try { localStorage.setItem('collably-palette', item.dataset.palette) } catch { /* Session only. */ }
       update()
       toggle(false)
       button.focus()
