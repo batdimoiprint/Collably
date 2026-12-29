@@ -2,11 +2,11 @@ sequenceDiagram
   actor L as Project owner
   participant H as Managed HTTPS hub
   actor D as New developer
-  L->>H: collab invite dev -p secops
+  L->>H: collab invite dev -p your-project
   H-->>L: One-time invite, valid for 24 hours
   L->>D: Share invite privately
   D->>H: collab join
-  H-->>D: Joined secops as dev
-  D->>H: collab send lead "Setup complete" -p secops
-  L->>H: collab receive -p secops
+  H-->>D: Joined your-project as dev
+  D->>H: collab send lead "Setup complete" -p your-project
+  L->>H: collab receive -p your-project
   H-->>L: "Setup complete"

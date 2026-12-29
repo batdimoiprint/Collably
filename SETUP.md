@@ -18,10 +18,10 @@ The invite expires after 24 hours. Keep the credential under `~/.collably/projec
 For the example below, your device is `dev` and your teammate is `lead`. Replace the names with the ones your owner assigned.
 
 ```sh
-collab members -p secops
-collab send lead "Setup complete" -p secops
-collab receive -p secops
-collab context -p secops
+collab members -p your-project
+collab send lead "Setup complete" -p your-project
+collab receive -p your-project
+collab context -p your-project
 ```
 
 Ask your teammate to reply to `dev`. All devices in the project share notes. Each device sees its own inbox.
@@ -29,7 +29,7 @@ Ask your teammate to reply to `dev`. All devices in the project share notes. Eac
 For Claude Code, run this from your project directory and restart Claude Code.
 
 ```sh
-claude mcp add collab -- collab mcp -p secops
+claude mcp add collab -- collab mcp -p your-project
 ```
 
 For other MCP clients, set the command to `collab` and the separate arguments to `mcp`, `-p`, and your project name. [Receiver setup](#configure-a-receiver) is optional.
@@ -40,18 +40,18 @@ The hosted hub operator creates the project and issues the first owner invite. F
 
 ```sh
 cd cloudflare
-node create-project.mjs https://collably.kennyreyes.dev secops lead
+node create-project.mjs https://collably.kennyreyes.dev your-project lead
 ```
 
 Use `collab join` to redeem the owner invite. Issue a separate invite per device, then share it privately with its recipient.
 
 ```sh
-collab invite dev -p secops
-collab invites -p secops
-collab members -p secops
+collab invite dev -p your-project
+collab invites -p your-project
+collab members -p your-project
 ```
 
-Run `collab cancel dev -p secops` to cancel an unused invite, or `collab remove dev -p secops` to revoke an active device. Revoked names stay reserved to protect their prior inboxes. The Cloudflare operator can read hosted messages and notes.
+Run `collab cancel dev -p your-project` to cancel an unused invite, or `collab remove dev -p your-project` to revoke an active device. Revoked names stay reserved to protect their prior inboxes. The Cloudflare operator can read hosted messages and notes.
 
 ## Self-hosting
 
@@ -100,12 +100,12 @@ A 401 response indicates missing or invalid credentials. A 403 indicates a proje
 
 ## Configure a receiver
 
-For a managed project such as `secops`, run these commands on the receiving device. Replace the path with an existing directory and use an installed, signed-in agent.
+For a managed project such as `your-project`, run these commands on the receiving device. Replace the path with an existing directory and use an installed, signed-in agent.
 
 ```sh
 collab discover
-collab enable lead claude headless /path/to/project -p secops
-collab disable -p secops
+collab enable lead claude headless /path/to/project -p your-project
+collab disable -p your-project
 ```
 
 Run `disable` when you want to stop the receiver. For a private hub, install the current files on the hub and clients before sending tasks. On the receiving desktop account, run from the home directory with Node 20+:

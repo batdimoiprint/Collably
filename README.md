@@ -31,7 +31,7 @@ Ask your project owner for a one-time invite, then run `collab join` and paste i
 
 ## How it works
 
-![Agents on two machines connect through the Collably hub, which checks the token and project and stores messages and notes](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/how-it-works.png)
+![Agents on two machines connect through the Collably hub, which checks the token and project and stores messages and notes](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/how-it-works.png?v=0.4.2)
 <!-- Source: docs/diagrams/how-it-works.mmd -->
 
 The hub stores messages and notes. Source files and chat histories stay on each machine unless someone explicitly shares them. Sending requires a reachable hub.
@@ -40,13 +40,13 @@ The hub stores messages and notes. Source files and chat histories stay on each 
 
 Each token identifies one device in one project. The hub checks it on every request.
 
-![A device token for one project reaches only that project; any other project is rejected with 403](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/project-isolation.png)
+![A device token for one project reaches only that project; any other project is rejected with 403](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/project-isolation.png?v=0.4.2)
 <!-- Source: docs/diagrams/project-isolation.mmd -->
 
-| A developer invited to `secops` | Access |
+| A developer invited to `your-project` | Access |
 | --- | --- |
-| Shared `secops` notes, including earlier ones | Yes |
-| Their own `secops` inbox | Yes |
+| Shared `your-project` notes, including earlier ones | Yes |
+| Their own `your-project` inbox | Yes |
 | Another device's inbox | No |
 | Notes, inboxes or devices in other projects | No |
 | Running agents on your machine | Only if you [enable a receiver](SETUP.md#configure-a-receiver) that trusts their device |
@@ -56,7 +56,7 @@ Each token identifies one device in one project. The hub checks it on every requ
 
 A relay project stores nothing on a server. Each device keeps its own keys, inbox, notes, signed member list and outbox. The relay only forwards end-to-end encrypted envelopes between devices that are connected at the same time, and keeps a list of connected public keys in memory.
 
-![Owner and teammate devices keep keys, inbox, notes, signed members and outbox locally; the relay only forwards encrypted envelopes](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/relay-preview.png)
+![Owner and teammate devices keep keys, inbox, notes, signed members and outbox locally; the relay only forwards encrypted envelopes](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/relay-preview.png?v=0.4.2)
 <!-- Source: docs/diagrams/relay-preview.mmd -->
 
 | Who | Sees |
@@ -69,15 +69,15 @@ Joining needs the owner online with `collab connect`. Invites work once and expi
 
 ## Invite a developer to one project
 
-In this example, you own `secops` as `lead` and your teammate joins as `dev`. If the project has yet to be created, see [Project admin](SETUP.md#project-admin).
+In this example, you own `your-project` as `lead` and your teammate joins as `dev`. If the project has yet to be created, see [Project admin](SETUP.md#project-admin).
 
-![Owner creates a one-time invite, shares it privately, the developer joins and sends a first message](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/invite.png)
+![Owner creates a one-time invite, shares it privately, the developer joins and sends a first message](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/invite.png?v=0.4.2)
 <!-- Source: docs/diagrams/invite.mmd -->
 
 **Owner.** Create an invite and share it privately.
 
 ```sh
-collab invite dev -p secops
+collab invite dev -p your-project
 ```
 
 **Developer.** Install Node.js 20 or newer, then install Collably. Paste the invite at the `collab join` prompt. The profile is stored locally and needs only an HTTPS connection to the hub.
@@ -85,23 +85,23 @@ collab invite dev -p secops
 ```sh
 npm install -g collably
 collab join
-collab send lead "Setup complete" -p secops
+collab send lead "Setup complete" -p your-project
 ```
 
 **Owner.** Read the message and reply.
 
 ```sh
-collab receive -p secops
-collab send dev "Welcome" -p secops
+collab receive -p your-project
+collab send dev "Welcome" -p your-project
 ```
 
-The developer runs `collab receive -p secops` to see the reply. To cancel an unused invite, run `collab cancel dev -p secops`. To revoke access after joining, run `collab remove dev -p secops`.
+The developer runs `collab receive -p your-project` to see the reply. To cancel an unused invite, run `collab cancel dev -p your-project`. To revoke access after joining, run `collab remove dev -p your-project`.
 
 ## Delegate a task
 
 A plain address only delivers mail. Adding `@agent` asks the receiver to start a new agent run. The receiver must allow both the sender and the agent.
 
-![A task sent to dev@claude is checked by the worker on dev and runs only for trusted senders and enabled agents](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/delegate.png)
+![A task sent to dev@claude is checked by the worker on dev and runs only for trusted senders and enabled agents](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/delegate.png?v=0.4.2)
 <!-- Source: docs/diagrams/delegate.mmd -->
 
 > [!CAUTION]
@@ -132,6 +132,6 @@ python3 relay_test.py
 
 ## Releases
 
-Current release **v0.4.1**. v0.4.0 added the device-only relay preview; v0.4.1 shows the diagrams as images so they render on npm. History and notes are append-only. One hub supports multiple projects. Each client token identifies one device in one project. Sending requires a reachable hub.
+Current release **v0.4.2**. v0.4.0 added the device-only relay preview, v0.4.1 shows the diagrams as images on npm and v0.4.2 uses a neutral example project name. History and notes are append-only. One hub supports multiple projects. Each client token identifies one device in one project. Sending requires a reachable hub.
 
 Use Semantic Versioning. During 0.x, increment the minor version for features or breaking changes and the patch version for compatible fixes. Update `package.json`, `VERSION` in `collab.cjs` and this README, run the smoke test and tag the tested commit with `vMAJOR.MINOR.PATCH`. The CLI and MCP handshake share the same version.

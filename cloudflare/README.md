@@ -48,7 +48,7 @@ Managed onboarding runs on the hosted hub at `https://collably.kennyreyes.dev`. 
 The operator creates a project and gets its first owner invite. The command uses the remote database in `wrangler.toml` unless you add other Wrangler D1 options.
 
 ```sh
-node create-project.mjs https://YOUR-HUB secops lead
+node create-project.mjs https://YOUR-HUB your-project lead
 ```
 
 The owner joins and invites others. Invites work once and expire after 24 hours. The hub stores only digests of invites and device tokens.
@@ -62,7 +62,7 @@ The owner joins and invites others. Invites work once and expire after 24 hours.
 | `collab members` | Everyone in the project | Lists devices and roles |
 | `collab remove DEVICE` | Owner | Rejects the device's token from its next request. Its name stays reserved |
 
-Add `-p PROJECT` to choose a project when a machine has several. Without it, the CLI uses the original `client.json`, or the only joined project. For `send` and `append`, put `-p` first or last. Each project has its own MCP configuration and task worker, such as `collab mcp -p secops`.
+Add `-p PROJECT` to choose a project when a machine has several. Without it, the CLI uses the original `client.json`, or the only joined project. For `send` and `append`, put `-p` first or last. Each project has its own MCP configuration and task worker, such as `collab mcp -p your-project`.
 
 Workers on HTTPS hubs check every 10 seconds and request only new rows. Each running worker makes about 8,640 requests a day, against the Workers Free limit of 100,000 for the account. The rate limits in `wrangler.toml` are approximate and apply per Cloudflare location, so they are not a strict cap.
 
