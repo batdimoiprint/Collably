@@ -24,15 +24,21 @@
   </defs>
 
   <g id="hardware" fill="var(--ink)">
-    <!-- Hub -->
-    <g transform="translate(143 33)">
-      <path mask="url(#dots)" d="M-5 39l32-13 52 10-36 16z"/>
-      <use href="#rack" y="22"/>
-      <use href="#rack" y="11"/>
+    <!-- Relay: one stateless node that forwards sealed envelopes -->
+    <g transform="translate(143 50)">
+      <path mask="url(#dots)" d="M-5 17l32-13 52 10-36 16z"/>
       <use href="#rack"/>
       <path fill="var(--bg)" d="M2 0l30-12L72 4 42 16z"/>
       <path mask="url(#half)" d="M2 0l30-12L72 4 42 16z"/>
-      <path d="M3 0l29-12L50-5 20 7z"/>
+      <path fill="var(--orange)" d="M55 15l4-2v3l-4 2zm8-3 4-2v3l-4 2z"/>
+    </g>
+    <!-- Lock: content stays end-to-end encrypted -->
+    <g transform="translate(171 14)">
+      <path d="M5 0h8v2h2v9h-3V3H6v8H3V2h2z"/>
+      <path d="M0 11h18v14H0z"/>
+      <path fill="var(--bg)" d="M2 13h14v10H2z"/>
+      <path mask="url(#half)" d="M2 13h14v10H2z"/>
+      <path fill="var(--orange)" d="M8 15h2v6H8z"/>
     </g>
 
     <!-- Laptop display, hinge and terminal -->

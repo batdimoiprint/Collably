@@ -46,8 +46,8 @@ function examplePanel({id, label, send, reader, read, result}) {
   </section>`
 }
 
-const devices = `<figure class="scene" role="img" aria-label="A laptop and a desktop exchange data through the private Collably hub.">
-  <span class="hub-label">${icon('lock')} private hub</span>
+const devices = `<figure class="scene" role="img" aria-label="A laptop and a desktop exchange encrypted data through the Collably relay.">
+  <span class="hub-label">${icon('lock')} encrypted relay</span>
   <svg viewBox="0 0 360 210" aria-hidden="true" shape-rendering="crispEdges">
     <path id="wire" d="M55 82V52L120 26 180 50 240 26 305 52V92" fill="none" pathLength="100"/>
     <use href="#wire" class="connection"/>
