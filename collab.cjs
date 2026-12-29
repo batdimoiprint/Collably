@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const VERSION = '0.3.0'
+const VERSION = '0.4.0'
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os')
 const {spawnSync} = require('node:child_process')
 const {randomUUID,randomBytes,createHash} = require('node:crypto')
@@ -17,7 +17,10 @@ const check = value => {
 }
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 const profileDir = name => path.join(base,'projects',check(name))
-const configured = folder => fs.existsSync(path.join(folder,'client.json'))
+const configured = folder => ['client.json','peer.json'].some(name=>fs.existsSync(path.join(folder,name)))
+// Device-only relay profiles keep their state locally; see peer.cjs.
+const relayProfile = () => fs.existsSync(file('peer.json'))
+const peer = () => require('./peer.cjs').profile(dir,check)
 const defaultProject = () => configured(base) ? JSON.parse(fs.readFileSync(path.join(base,'client.json'),'utf8')).project : undefined
 // Message text may contain -p, so send and append accept it only at the start or end.
 function parseProject(argv) {
@@ -69,6 +72,7 @@ async function join(code) {
     })
     input.close()
   }
+  if(code.trim().startsWith('collab1r.')) return require('./peer.cjs').join(code,profileDir,check)
   const {url,project,device,secret}=decodeInvite(code)
   dir=profileDir(project)
   if(configured(dir)||defaultProject()===project) throw Error('Already joined to project: '+project)
@@ -100,6 +104,7 @@ async function join(code) {
   console.log('Joined '+project+' as '+device+'. Try: collab context -p '+project)
 }
 async function manage(op,args) {
+  if(relayProfile()) return peer().manage(op,args)
   const usage={invite:'invite DEVICE [--owner]',invites:'invites',cancel:'cancel DEVICE',members:'members',remove:'remove DEVICE'}
   const owner=op==='invite'&&args.includes('--owner')
   const [device,...extra]=args.filter(arg=>!(owner&&arg==='--owner'))
@@ -196,6 +201,7 @@ async function call(op,args={}) {
     if(extra.length) throw Error('Expected device@agent')
     args={...args,to:check(to),agent:check(agent)}
   }
+  if(relayProfile()) return peer().call(op,args)
   if(!configured(dir)) throw Error('No project configured. Run collab join INVITE')
   const {url,key,project}=read('client.json')
   const r=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
@@ -261,10 +267,28 @@ function deploy(host,config,hub=false){
 async function main(argv){
   const [project,[op,a,b,...rest]]=parseProject(argv)
   if(op==='--version'||op==='-v') return console.log(VERSION)
+  // The relay keeps no state, so it never creates the profile directory.
+  if(op==='relay'){
+    if(project) throw Error('relay does not accept -p')
+    if(rest.length||(a!==undefined&&!/^\d{1,5}$/.test(a))) throw Error('relay [PORT] [HOST]')
+    return require('./relay.cjs')(Number(a??4790),b??'127.0.0.1')
+  }
   fs.mkdirSync(dir,{recursive:true,mode:0o700})
-  if(['init','project-add','install','hub','serve','join','discover'].includes(op)){
+  if(['init','project-add','install','hub','serve','join','discover','create','relay'].includes(op)){
     if(project) throw Error(op+' does not accept -p')
-  } else if(['enable','disable','worker','execute','mcp','watch','invite','invites','cancel','members','remove'].includes(op)||Object.hasOwn(definitions,op)) selectProfile(project)
+  } else if(['enable','disable','worker','execute','mcp','watch','invite','invites','cancel','members','remove','connect','approve','reject'].includes(op)||Object.hasOwn(definitions,op)) selectProfile(project)
+  if(op==='create'){
+    if(!rest[0]||rest.length>1) throw Error('create PROJECT DEVICE RELAY_URL')
+    return require('./peer.cjs').create(profileDir(a),check,check(a),check(b),rest[0])
+  }
+  if(['connect','approve','reject'].includes(op)){
+    if(!relayProfile()) throw Error(op+' works only with relay projects. Create one with collab create or join a collab1r. invite')
+    if(op==='connect') return peer().connect()
+    if(!a||b) throw Error(op+' TASK_ID')
+    return console.log(JSON.stringify(await peer().decide(a,op==='approve'),null,2))
+  }
+  if(['enable','disable','worker','execute'].includes(op)&&relayProfile())
+    throw Error('Relay projects never run tasks automatically. Review each one with collab approve TASK_ID')
   if(op==='join'){
     if(b) throw Error('join INVITE')
     return join(a)
@@ -324,6 +348,6 @@ async function main(argv){
   } else if(Object.hasOwn(definitions,op)){
     const args=[a,b,...rest].filter(x=>x!==undefined)
     console.log(JSON.stringify(await call(op,{to:op==='send'?args.shift():undefined,text:args.join(' ')}),null,2))
-  } else throw Error('Expected join, invite, invites, cancel, members, remove, discover, enable, disable, worker, init, project-add, hub, install, send, receive, append, context, watch or mcp')
+  } else throw Error('Expected create, relay, connect, approve, reject, join, invite, invites, cancel, members, remove, discover, enable, disable, worker, init, project-add, hub, install, send, receive, append, context, watch or mcp')
 }
 main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1})

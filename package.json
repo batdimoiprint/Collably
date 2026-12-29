@@ -1,10 +1,30 @@
 {
   "name": "collably",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Project-scoped messaging, shared notes and delegated tasks for coding agents over CLI and MCP",
-  "bin": { "collab": "collab.cjs" },
-  "engines": { "node": ">=20" },
-  "files": ["collab.cjs", "worker.cjs", "providers.cjs", "platforms.cjs", "SETUP.md", "windows-worker.ps1"],
-  "repository": { "type": "git", "url": "git+https://github.com/batdimoiprint/Collably.git" },
-  "license": "UNLICENSED"
+  "bin": {
+    "collab": "collab.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "collab.cjs",
+    "worker.cjs",
+    "providers.cjs",
+    "platforms.cjs",
+    "peer.cjs",
+    "relay.cjs",
+    "SETUP.md",
+    "windows-worker.ps1"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/batdimoiprint/Collably.git"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "libsodium-wrappers": "^0.9.0",
+    "ws": "^8.23.4"
+  }
 }
