@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const VERSION = '0.4.0'
+const VERSION = '0.4.1'
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os')
 const {spawnSync} = require('node:child_process')
 const {randomUUID,randomBytes,createHash} = require('node:crypto')
