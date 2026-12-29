@@ -1,10 +1,12 @@
 # Connect a developer to Collably
 
-Use Node.js 20+ and the same Collably version as the hub. No npm install is required. These instructions assume a Linux developer account, SSH access for installation and a private encrypted network between clients and the hub.
+Use Node.js 20+ and the same Collably version as the hub. Install the CLI with `npm install -g collably` or use the scripts provisioned by your admin. These instructions assume a Linux developer account, SSH access for installation and a private encrypted network between clients and the hub.
 
 [Overview](README.md) · [Developer](#developer) · [Project admin](#project-admin) · [Optional receiver](#configure-a-receiver)
 
 ## Developer
+
+The npm command `collab` is equivalent to `node ~/.collably/collab.cjs` after provisioning. Both read the same client configuration.
 
 Give the project admin your SSH destination, preferred device name and project name. The admin installs the CLI and one project-specific credential under `~/.collably`. Keep that directory private. Never put it in a repository or send its contents in chat.
 
@@ -91,14 +93,14 @@ To stop the receiver later, run `node ~/.collably/collab.cjs disable`.
 
 Enable replaces the local policy and registers a systemd user service or Windows Task Scheduler logon task. Specify an existing project directory after visible or headless to set the working directory. Only enable trusted senders. They can request actions with your agent's local permissions and receive its final output. The working directory is not a sandbox. Discovery lists candidates and does not check authentication.
 
-For an SSH account that differs from the Windows desktop account, first run `./collab.cjs install playtime`, then run this from the checkout with admin SSH access while the desktop user is logged in:
+For an SSH account that differs from the Windows desktop account, first run `./collab.cjs install desktop`, then run this from the checkout with admin SSH access while the desktop user is logged in:
 
-    ssh playtime 'powershell -NoProfile -Command "& ([scriptblock]::Create([Console]::In.ReadToEnd())) johnk worktime claude-eden visible"' < windows-worker.ps1
+    ssh desktop 'powershell -NoProfile -Command "& ([scriptblock]::Create([Console]::In.ReadToEnd())) WINDOWS_USER laptop claude visible"' < windows-worker.ps1
 
 For custom adapters, edit ~/.collably/worker.json and run `node .collably/collab.cjs enable` without arguments. Example:
 
     {
-      "senders": ["worktime"],
+      "senders": ["laptop"],
       "mode": "headless",
       "cwd": "/home/user/project",
       "agents": {
@@ -108,20 +110,14 @@ For custom adapters, edit ~/.collably/worker.json and run `node .collably/collab
 
 Custom programs receive text on stdin and return the final response on stdout. Built-in providers are claude, codex and gemini. Each supports a local unrestricted boolean (default false) and timeoutMs (default 600000, maximum 3600000). An agent that requires interactive approval may fail in batch mode. Job files remain in ~/.collably/jobs. Interrupted runs are reported as failed after restart to avoid replaying side effects. Check the machine before resending. Do not delete job history while tasks remain on the hub.
 
-## Existing pilot example
-
-The Docker container collably on orrery listens on 127.0.0.1:4788. Data lives in ~/.collably on that host. Worktime runs two user services, collably-orrery for local SSH forwarding and collably-playtime for reverse forwarding. Keep worktime logged in. Check with `systemctl --user status collably-{orrery,playtime}`. No public port is needed.
-
 ## Delegate a task
 
-    node ~/.collably/collab.cjs send playtime@claude-eden "Report the current working directory"
+    node ~/.collably/collab.cjs send desktop@claude "Report the current working directory"
     node ~/.collably/collab.cjs receive
 
-From playtime, use `node .collably/collab.cjs send worktime@codex "Summarize this task"` from the user home directory. The MCP send tool accepts the same addresses. Restart any MCP process that was open during the upgrade.
+From the desktop, use `node .collably/collab.cjs send laptop@codex "Summarize this task"` from the user home directory. The MCP send tool accepts the same addresses. Restart any MCP process that was open during the upgrade.
 
 A plain device address delivers mail. Adding @agent starts a fresh CLI run on the receiving machine. Its worker checks every three seconds and processes one task at a time. Look for running, completed or failed in the sender's inbox. The replyTo field matches the original task ID. Visible mode opens a terminal showing the prompt and final output for ten seconds after completion. It does not type into an existing chat. The sender reads replies via receive; they do not start another run.
-
-The active pairing is worktime → playtime@claude-eden (visible under johnk) and playtime → worktime@codex (headless). Both use ~/.collably/workspace, separate from this checkout. Unrestricted execution is off. The Windows and Linux accounts need to be logged in and the tunnels connected. The Windows claude-eden.cmd wrapper uses the default signed-in Claude profile.
 
 ## Inbox automation
 
