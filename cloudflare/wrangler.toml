@@ -16,3 +16,13 @@ html_handling = "none"
 binding = "DB"
 database_name = "collably-sample-1228"
 database_id = "9881f859-bc75-4f79-83f7-50c1dd78c3b4"
+
+[[ratelimits]]
+name = "JOIN_LIMIT"
+namespace_id = "122801"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "DEVICE_LIMIT"
+namespace_id = "122802"
+simple = { limit = 120, period = 60 }

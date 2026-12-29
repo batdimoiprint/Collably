@@ -12,7 +12,7 @@ const psCommand = (dir, script, args) => `$env:COLLAB_HOME=${psQuote(dir)}
 & ${psQuote(process.execPath)} ${psQuote(script)} ${args}
 exit $LASTEXITCODE`
 
-function windowsService(enable, dir, script) {
+function windowsService(enable, dir, script, suffix) {
   const worker = encode(psCommand(dir, script, 'worker'))
   const command = enable ? `
 $action = New-ScheduledTaskAction -Execute ${psQuote(powershell)} -Argument '-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand ${worker}'
@@ -26,16 +26,16 @@ if ($old) { Unregister-ScheduledTask -TaskName $name -Confirm:$false }`
 $ErrorActionPreference='Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $user = $identity.Name
-$name = 'Collably-Worker-' + $identity.User.Value
+$name = 'Collably-Worker-' + $identity.User.Value + ${psQuote(suffix)}
 $old = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
 if ($old -and $old.State -eq 'Running') { Stop-ScheduledTask -TaskName $name }
 ${command}`), {windowsHide:true})
 }
 
-function linuxService(enable, dir, script) {
+function linuxService(enable, dir, script, suffix) {
   const systemctl = (...args) => execFileSync('systemctl', ['--user', ...args])
   const folder = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'systemd', 'user')
-  const name = 'collably-worker.service'
+  const name = 'collably-worker'+suffix+'.service'
   const unit = path.join(folder, name)
   if (enable) {
     const quote = s => JSON.stringify(s.replaceAll('%','%%'))
@@ -95,9 +95,9 @@ function platform() {
   return platforms[process.platform]
 }
 
-exports.service = (action,dir,script) => {
+exports.service = (action,dir,script,profile) => {
   if (!['enable','disable'].includes(action)) throw Error('Expected enable or disable')
-  platform().service(action==='enable',path.resolve(dir),path.resolve(script))
+  platform().service(action==='enable',path.resolve(dir),path.resolve(script),profile ? '-'+profile : '')
 }
 
 exports.visible = async (dir,script,id) => {

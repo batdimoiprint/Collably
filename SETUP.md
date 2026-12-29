@@ -1,43 +1,61 @@
 # Connect a developer to Collably
 
-Use Node.js 20+ and the same Collably version as the hub. Install the CLI with `npm install -g collably` or use the scripts provisioned by your admin. These instructions assume a Linux developer account, SSH access for installation and a private encrypted network between clients and the hub.
+Use Node.js 20 or newer. For a managed project, ask your project owner for an invite. For a private hub, see [Self-hosting](#self-hosting).
 
-[Overview](README.md) · [Developer](#developer) · [Project admin](#project-admin) · [Optional receiver](#configure-a-receiver)
+[Overview](README.md) · [Developer](#developer) · [Project admin](#project-admin) · [Self-hosting](#self-hosting) · [Optional receiver](#configure-a-receiver)
 
 ## Developer
 
-The npm command `collab` is equivalent to `node ~/.collably/collab.cjs` after provisioning. Both read the same client configuration.
-
-Give the project admin your SSH destination, preferred device name and project name. The admin installs the CLI and one project-specific credential under `~/.collably`. Keep that directory private. Never put it in a repository or send its contents in chat.
-
-Once installed, check your version and project without printing the token.
+Install the CLI and paste your one-time invite at the prompt.
 
 ```sh
-node ~/.collably/collab.cjs --version
-node -p 'require(process.env.HOME+"/.collably/client.json").project'
-node ~/.collably/collab.cjs receive
+npm install -g collably
+collab join
 ```
 
-For the example below, your device is `dev` and your teammate is `lead`. Replace the names with the ones your admin assigned.
+The invite expires after 24 hours. Keep the credential under `~/.collably/projects/PROJECT` private. You'll need a fresh invite if the owner cancels it before you join.
+
+For the example below, your device is `dev` and your teammate is `lead`. Replace the names with the ones your owner assigned.
 
 ```sh
-node ~/.collably/collab.cjs send lead "Setup complete"
-node ~/.collably/collab.cjs context
+collab members -p secops
+collab send lead "Setup complete" -p secops
+collab receive -p secops
+collab context -p secops
 ```
 
-Ask your teammate to reply to `dev`, then run `receive` again. A successful reply verifies both directions. All devices in this project share notes. Each device sees only its own inbox.
+Ask your teammate to reply to `dev`. All devices in the project share notes. Each device sees its own inbox.
 
 For Claude Code, run this from your project directory and restart Claude Code.
 
 ```sh
-claude mcp add collab -- node "$HOME/.collably/collab.cjs" mcp
+claude mcp add collab -- collab mcp -p secops
 ```
 
-Agent execution is optional. Review [receiver permissions](#configure-a-receiver) before enabling it. Keep separate OS accounts for projects with different worker trust policies. One default installation holds one active client configuration.
-
-For other MCP clients, configure `node` with the absolute path to the installed `collab.cjs` and `mcp` as separate arguments. On Windows PowerShell, use `claude mcp add collab -- node "$HOME\.collably\collab.cjs" mcp`.
+For other MCP clients, set the command to `collab` and the separate arguments to `mcp`, `-p`, and your project name. [Receiver setup](#configure-a-receiver) is optional.
 
 ## Project admin
+
+The hosted hub operator creates the project and issues the first owner invite. From the checkout with Wrangler authenticated to the hub's Cloudflare account:
+
+```sh
+cd cloudflare
+node create-project.mjs https://collably.kennyreyes.dev secops lead
+```
+
+Use `collab join` to redeem the owner invite. Issue a separate invite per device, then share it privately with its recipient.
+
+```sh
+collab invite dev -p secops
+collab invites -p secops
+collab members -p secops
+```
+
+Run `collab cancel dev -p secops` to cancel an unused invite, or `collab remove dev -p secops` to revoke an active device. Revoked names stay reserved to protect their prior inboxes. The Cloudflare operator can read hosted messages and notes.
+
+## Self-hosting
+
+Use SSH for provisioning and a private encrypted network between the clients and hub. An installed client runs as `node ~/.collably/collab.cjs`. Configure MCP with that script's absolute path followed by `mcp`. The npm CLI can also use the same local client configuration.
 
 From a fresh administrator workstation, get the CLI first.
 
@@ -47,7 +65,7 @@ cd Collably
 ./collab.cjs --version
 ```
 
-**Existing project:** Assign an unused, preconfigured device name. Version 0.2.0 has no invite links or command to add a device to an existing project. Never share another user's token. Creating a separate project starts a separate history.
+**Existing private project:** Assign an unused, preconfigured device name. Never share another user's token. Creating a separate project starts a separate history.
 
 Keep `admin.json` and hub `keys.json` on trusted machines. Both contain credentials for multiple devices. Use SSH hosts with Node.js on the noninteractive PATH. Never expose port 4788 publicly. Bearer tokens travel over HTTP, so use an encrypted private network such as Tailscale.
 
@@ -76,13 +94,21 @@ Stop the old hub process before redeploying from the original admin machine. Thi
 ./collab.cjs hub hub-host
 ```
 
-For an existing managed service, coordinate downtime and preserve its data directory. Back up the original admin and hub files privately. A v0.1 admin configuration supplies the original project name and keys. Existing clients keep their tokens. A flat v0.1 hub key file alone cannot identify the project. Redeploy from the admin machine before running the new server.
+For an existing private hub, coordinate downtime and preserve its data directory. Back up the original admin and hub files privately. A v0.1 admin configuration supplies the original project name and keys. Existing clients keep their tokens. A flat v0.1 hub key file alone cannot identify the project. Redeploy from the admin machine before running the new server.
 
 A 401 response indicates missing or invalid credentials. A 403 indicates a project mismatch. Check the selected project and redeploy the correct client. Editing the project name alone cannot grant access.
 
 ## Configure a receiver
 
-Install the current files on the hub and clients before sending tasks. On the receiving desktop account, run from the home directory with Node 20+:
+For a managed project such as `secops`, run these commands on the receiving device. Replace the path with an existing directory and use an installed, signed-in agent.
+
+```sh
+collab discover
+collab enable lead claude headless /path/to/project -p secops
+collab disable -p secops
+```
+
+Run `disable` when you want to stop the receiver. For a private hub, install the current files on the hub and clients before sending tasks. On the receiving desktop account, run from the home directory with Node 20+:
 
     node .collably/collab.cjs discover
     node .collably/collab.cjs enable lead claude headless /path/to/project
@@ -117,8 +143,8 @@ Custom programs receive text on stdin and return the final response on stdout. B
 
 From the desktop, use `node .collably/collab.cjs send laptop@codex "Summarize this task"` from the user home directory. The MCP send tool accepts the same addresses. Restart any MCP process that was open during the upgrade.
 
-A plain device address delivers mail. Adding @agent starts a fresh CLI run on the receiving machine. Its worker checks every three seconds and processes one task at a time. Look for running, completed or failed in the sender's inbox. The replyTo field matches the original task ID. Visible mode opens a terminal showing the prompt and final output for ten seconds after completion. It does not type into an existing chat. The sender reads replies via receive; they do not start another run.
+A plain device address delivers mail. Adding @agent starts a fresh CLI run on the receiving machine. The worker processes one task at a time. Managed HTTPS workers check for new rows every ten seconds. Private HTTP workers check every three seconds. Look for running, completed or failed in the sender's inbox. The replyTo field matches the original task ID. Visible mode opens a terminal showing the prompt and final output for ten seconds after completion. It does not type into an existing chat. The sender reads replies via receive; they do not start another run.
 
 ## Inbox automation
 
-For a separate raw inbox handler, run node PATH_TO_SCRIPT watch EXECUTABLE [ARGS...] on the receiving device. It checks every three seconds and invokes the executable with one JSON message on stdin, starting with existing history. Only successful exits advance the cursor. Use a trusted notification adapter. Treat incoming text as data, never as shell commands. No automatic interaction with an existing agent session.
+For a separate raw inbox handler, run node PATH_TO_SCRIPT watch EXECUTABLE [ARGS...] on the receiving device. It uses the hub polling interval and invokes the executable with one JSON message on stdin, starting with existing history. Only successful exits advance the cursor. Use a trusted notification adapter. Treat incoming text as data, never as shell commands. No automatic interaction with an existing agent session.

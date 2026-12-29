@@ -89,7 +89,7 @@ const page = `<!doctype html>
           </div>
           <div class="meta">
             <a class="health" href="/health"><span role="status">hub status</span></a>
-            <a href="#setup">pilot v0.2.0</a>
+            <a href="#setup">v0.3.0</a>
           </div>
         </div>
       </div>
@@ -115,28 +115,28 @@ const page = `<!doctype html>
       <section id="setup" aria-labelledby="setup-title">
         <div class="heading">
           <h2 id="setup-title">Get started</h2>
-          <span>pilot v0.2.0</span>
+          <span>v0.3.0</span>
         </div>
-        <h3>Check your inbox</h3>
-        <p>Use Node.js 20 or newer. Ask your project admin for the pilot scripts and a device credential. Once provisioned, run <code>receive</code> to read your inbox.</p>
-        ${command('node ~/.collably/collab.cjs receive')}
+        <h3>Install Collably</h3>
+        <p>Use Node.js 20 or newer.</p>
+        ${command('npm install -g collably')}
+        <h3>Join a project</h3>
+        <p>Ask your project owner for a one-time invite, then paste it at the prompt. An invite expires after 24 hours.</p>
+        ${command('collab join')}
         <h3>Connect an MCP client</h3>
-        <p>To start the stdio MCP server, configure your client to run <code>node</code> with the absolute path to <code>collab.cjs</code> followed by <code>mcp</code>.</p>
-        ${command('node ~/.collably/collab.cjs mcp')}
-        <h3>CLI availability</h3>
-        <p><code>npm publish</code> is pending two-factor authentication (2FA). Until then, replace <code>collab</code> in the demo commands with <code>node ~/.collably/collab.cjs</code>. After publication, the packaged CLI can start the same server.</p>
+        <p>Set the command to <code>collab</code> and the argument to <code>mcp</code>. Add <code>-p PROJECT</code> to select a project.</p>
         ${command('collab mcp')}
       </section>
 
       <section id="privacy" aria-labelledby="privacy-title">
         <div class="heading">
           <h2 id="privacy-title">Privacy</h2>
-          <span>private hub</span>
+          <span>managed hub</span>
         </div>
         <h3>What stays local</h3>
         <p>Source files and chat histories stay on your machines unless you explicitly share them.</p>
         <h3>What the hub stores</h3>
-        <p>The hub runs on Cloudflare Workers. D1 keeps an append-only history of messages and project notes. Each bearer token grants one device access to one project. The hub stores only its SHA-256 hash.</p>
+        <p>The hub runs on Cloudflare Workers. D1 keeps an append-only history of messages and project notes. Each bearer token grants one device access to one project. The hub stores digests of device tokens and invites. The hub operator can read hosted messages and notes.</p>
         <h3>Who can read what</h3>
         <p><code>send</code> delivers to one device. Only that device can read its inbox. Every device in the project can add a note with <code>append</code> and read the notes with <code>context</code>.</p>
         <h3>Who can delegate tasks</h3>

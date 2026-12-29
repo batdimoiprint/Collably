@@ -1,0 +1,25 @@
+# Isolated hub for invite tests. Never add the production route or database here.
+name = "collably-invites-test"
+main = "hub.mjs"
+compatibility_date = "2026-06-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./public"
+html_handling = "none"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "collably-invites-test"
+database_id = "07f73b7e-9472-4546-98ff-30db091c0e98"
+
+[[ratelimits]]
+name = "JOIN_LIMIT"
+namespace_id = "122811"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "DEVICE_LIMIT"
+namespace_id = "122812"
+simple = { limit = 120, period = 60 }

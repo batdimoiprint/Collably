@@ -1,13 +1,14 @@
 const fs = require('node:fs')
 const path = require('node:path')
+const {createHash} = require('node:crypto')
 const {setTimeout: delay} = require('node:timers/promises')
 const providers = require('./providers.cjs')
 const platform = require('./platforms.cjs')
 
 module.exports = async function worker(env, op, ...args) {
-  const {dir,file,read,save,call,check,script} = env
+  const {dir,profile,file,read,save,call,check,interval,script} = env
   if(op==='discover') return console.log(JSON.stringify(providers.discover(),null,2))
-  if(op==='disable') return platform.service('disable',dir,script)
+  if(op==='disable') return platform.service('disable',dir,script,profile)
   if(op==='enable'){
     const [sender,names,mode='headless',cwd=process.cwd()] = args
     if(sender){
@@ -22,7 +23,7 @@ module.exports = async function worker(env, op, ...args) {
       save('worker.json',{senders:[check(sender)],agents,mode,cwd:path.resolve(cwd)})
     }
     read('worker.json')
-    return platform.service('enable',dir,script)
+    return platform.service('enable',dir,script,profile)
   }
 
   const job = id=>'jobs/'+check(id)
@@ -82,6 +83,24 @@ module.exports = async function worker(env, op, ...args) {
     fs.closeSync(fs.openSync(file(base+'/sent'),'w'))
   }
 
+  async function poll(){
+    const settings=read('worker.json')
+    // A changed policy or credential restarts the scan so newly trusted tasks are found.
+    const state=createHash('sha256').update(JSON.stringify([settings,read('client.json')])).digest('hex')
+    const saved=fs.existsSync(file('poll.json')) ? read('poll.json') : null
+    let after=saved?.state===state ? saved.after : 0
+    for(;;){
+      const rows=await call('receive',{after})
+      for(const row of rows){
+        if(row.agent && settings.senders.includes(row.from)) await handle(row,settings)
+      }
+      const last=rows.at(-1)?.seq
+      if(!last) return // Private hubs return complete history without row numbers.
+      after=last
+      save('poll.json',{state,after})
+    }
+  }
+
   fs.mkdirSync(file('jobs'),{recursive:true,mode:0o700})
   const lock=file('worker.pid')
   if(fs.existsSync(lock)){
@@ -94,16 +113,13 @@ module.exports = async function worker(env, op, ...args) {
   try{
     do{
       try {
-        const settings=read('worker.json')
-        for(const row of await call('receive')){
-          if(row.agent && settings.senders.includes(row.from)) await handle(row,settings)
-        }
+        await poll()
       }catch(error){
         if(args[0]==='once') throw error
         console.error(error.message)
       }
       if(args[0]==='once') return
-      await delay(3000)
+      await delay(interval())
     }while(true)
   }finally{fs.unlinkSync(lock)}
 }
