@@ -90,7 +90,7 @@ const page = `<!doctype html>
           </div>
           <div class="meta">
             <a class="health" href="/health"><span role="status">hub status</span></a>
-            <a href="#setup">v0.4.1</a>
+            <a href="#setup">v0.4.2</a>
           </div>
         </div>
       </div>
@@ -116,7 +116,7 @@ const page = `<!doctype html>
       <section id="setup" aria-labelledby="setup-title">
         <div class="heading">
           <h2 id="setup-title">Get started</h2>
-          <span>v0.4.1</span>
+          <span>v0.4.2</span>
         </div>
         <h3>Install Collably</h3>
         <p>Use Node.js 20 or newer.</p>
