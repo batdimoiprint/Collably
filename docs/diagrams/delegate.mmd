@@ -1,0 +1,20 @@
+sequenceDiagram
+  participant L as lead
+  participant H as Collably hub
+  participant W as Worker on dev
+  participant A as claude
+  L->>H: send dev@claude "Review the latest commit"
+  W->>H: Check for new messages
+  H-->>W: Task
+  alt Sender not trusted
+    W->>W: Leave it in the inbox
+  else Agent not enabled
+    W->>H: failed
+  else Allowed
+    W->>H: running
+    W->>A: Start a fresh run
+    A-->>W: Final output
+    W->>H: completed or failed
+  end
+  L->>H: receive
+  H-->>L: Status and output

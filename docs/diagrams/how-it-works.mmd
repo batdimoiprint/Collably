@@ -1,0 +1,12 @@
+flowchart LR
+  subgraph lead["Your machine"]
+    A["Agent or terminal"] <--> AC["collab CLI / MCP"]
+  end
+  subgraph hub["Collably hub"]
+    H["Checks token<br/>and project"] <--> S[("Messages<br/>and notes")]
+  end
+  subgraph dev["Teammate's machine"]
+    BC["collab CLI / MCP"] <--> B["Agent or terminal"]
+  end
+  AC <--> H
+  H <--> BC

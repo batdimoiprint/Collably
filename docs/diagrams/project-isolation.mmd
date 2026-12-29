@@ -1,0 +1,4 @@
+flowchart LR
+  D["dev<br/>secops token"] --> Q{"Token matches<br/>requested project?"}
+  Q -- "secops" --> OK["secops<br/>own inbox and shared notes"]
+  Q -- "any other project" --> NO["403 rejected"]

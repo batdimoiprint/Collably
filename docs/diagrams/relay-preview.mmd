@@ -1,0 +1,14 @@
+flowchart LR
+  subgraph lead["Owner's machine"]
+    LA["Agent or terminal"] <--> LC["collab CLI / MCP"]
+    LC <--> LS[("Keys, inbox, notes,<br/>signed members, outbox")]
+  end
+  subgraph relay["Relay (no database)"]
+    R["Checks device signature<br/>forwards encrypted envelopes"]
+  end
+  subgraph dev["Teammate's machine"]
+    DC["collab CLI / MCP"] <--> DA["Agent or terminal"]
+    DC <--> DS[("Keys, inbox, notes,<br/>signed members, outbox")]
+  end
+  LC <-- "encrypted" --> R
+  R <-- "encrypted" --> DC

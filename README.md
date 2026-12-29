@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="cloudflare/public/collably.svg" width="72" alt="Collably logo">
+<img src="https://raw.githubusercontent.com/batdimoiprint/Collably/main/cloudflare/public/collably.svg" width="72" alt="Collably logo">
 
 # Collably
 
@@ -31,20 +31,8 @@ Ask your project owner for a one-time invite, then run `collab join` and paste i
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph lead["Your machine"]
-    A["Agent or terminal"] <--> AC["collab CLI / MCP"]
-  end
-  subgraph hub["Collably hub"]
-    H["Checks token<br/>and project"] <--> S[("Messages<br/>and notes")]
-  end
-  subgraph dev["Teammate's machine"]
-    BC["collab CLI / MCP"] <--> B["Agent or terminal"]
-  end
-  AC <--> H
-  H <--> BC
-```
+![Agents on two machines connect through the Collably hub, which checks the token and project and stores messages and notes](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/how-it-works.png)
+<!-- Source: docs/diagrams/how-it-works.mmd -->
 
 The hub stores messages and notes. Source files and chat histories stay on each machine unless someone explicitly shares them. Sending requires a reachable hub.
 
@@ -52,12 +40,8 @@ The hub stores messages and notes. Source files and chat histories stay on each 
 
 Each token identifies one device in one project. The hub checks it on every request.
 
-```mermaid
-flowchart LR
-  D["dev<br/>secops token"] --> Q{"Token matches<br/>requested project?"}
-  Q -- "secops" --> OK["secops<br/>own inbox and shared notes"]
-  Q -- "any other project" --> NO["403 rejected"]
-```
+![A device token for one project reaches only that project; any other project is rejected with 403](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/project-isolation.png)
+<!-- Source: docs/diagrams/project-isolation.mmd -->
 
 | A developer invited to `secops` | Access |
 | --- | --- |
@@ -72,22 +56,8 @@ flowchart LR
 
 A relay project stores nothing on a server. Each device keeps its own keys, inbox, notes, signed member list and outbox. The relay only forwards end-to-end encrypted envelopes between devices that are connected at the same time, and keeps a list of connected public keys in memory.
 
-```mermaid
-flowchart LR
-  subgraph lead["Owner's machine"]
-    LA["Agent or terminal"] <--> LC["collab CLI / MCP"]
-    LC <--> LS[("Keys, inbox, notes,<br/>signed members, outbox")]
-  end
-  subgraph relay["Relay (no database)"]
-    R["Checks device signature<br/>forwards encrypted envelopes"]
-  end
-  subgraph dev["Teammate's machine"]
-    DC["collab CLI / MCP"] <--> DA["Agent or terminal"]
-    DC <--> DS[("Keys, inbox, notes,<br/>signed members, outbox")]
-  end
-  LC <-- "encrypted" --> R
-  R <-- "encrypted" --> DC
-```
+![Owner and teammate devices keep keys, inbox, notes, signed members and outbox locally; the relay only forwards encrypted envelopes](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/relay-preview.png)
+<!-- Source: docs/diagrams/relay-preview.mmd -->
 
 | Who | Sees |
 | --- | --- |
@@ -101,20 +71,8 @@ Joining needs the owner online with `collab connect`. Invites work once and expi
 
 In this example, you own `secops` as `lead` and your teammate joins as `dev`. If the project has yet to be created, see [Project admin](SETUP.md#project-admin).
 
-```mermaid
-sequenceDiagram
-  actor L as Project owner
-  participant H as Managed HTTPS hub
-  actor D as New developer
-  L->>H: collab invite dev -p secops
-  H-->>L: One-time invite, valid for 24 hours
-  L->>D: Share invite privately
-  D->>H: collab join
-  H-->>D: Joined secops as dev
-  D->>H: collab send lead "Setup complete" -p secops
-  L->>H: collab receive -p secops
-  H-->>L: "Setup complete"
-```
+![Owner creates a one-time invite, shares it privately, the developer joins and sends a first message](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/invite.png)
+<!-- Source: docs/diagrams/invite.mmd -->
 
 **Owner.** Create an invite and share it privately.
 
@@ -143,28 +101,8 @@ The developer runs `collab receive -p secops` to see the reply. To cancel an unu
 
 A plain address only delivers mail. Adding `@agent` asks the receiver to start a new agent run. The receiver must allow both the sender and the agent.
 
-```mermaid
-sequenceDiagram
-  participant L as lead
-  participant H as Collably hub
-  participant W as Worker on dev
-  participant A as claude
-  L->>H: send dev@claude "Review the latest commit"
-  W->>H: Check for new messages
-  H-->>W: Task
-  alt Sender not trusted
-    W->>W: Leave it in the inbox
-  else Agent not enabled
-    W->>H: failed
-  else Allowed
-    W->>H: running
-    W->>A: Start a fresh run
-    A-->>W: Final output
-    W->>H: completed or failed
-  end
-  L->>H: receive
-  H-->>L: Status and output
-```
+![A task sent to dev@claude is checked by the worker on dev and runs only for trusted senders and enabled agents](https://raw.githubusercontent.com/batdimoiprint/Collably/main/docs/diagrams/delegate.png)
+<!-- Source: docs/diagrams/delegate.mmd -->
 
 > [!CAUTION]
 > A permitted sender can run tasks with the receiving account's permissions. Only trust senders you would give that access to.
@@ -194,6 +132,6 @@ python3 relay_test.py
 
 ## Releases
 
-Current release **v0.4.0**, which adds the device-only relay preview. History and notes are append-only. One hub supports multiple projects. Each client token identifies one device in one project. Sending requires a reachable hub.
+Current release **v0.4.1**. v0.4.0 added the device-only relay preview; v0.4.1 shows the diagrams as images so they render on npm. History and notes are append-only. One hub supports multiple projects. Each client token identifies one device in one project. Sending requires a reachable hub.
 
 Use Semantic Versioning. During 0.x, increment the minor version for features or breaking changes and the patch version for compatible fixes. Update `package.json`, `VERSION` in `collab.cjs` and this README, run the smoke test and tag the tested commit with `vMAJOR.MINOR.PATCH`. The CLI and MCP handshake share the same version.
